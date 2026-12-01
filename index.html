@@ -220,6 +220,12 @@ body::before{-webkit-mask-image:none;mask-image:none;opacity:.08}
 .toast{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .coin{will-change:translate}
 .coins.off .coin{animation-play-state:paused}
+/* ===== perf v2 ===== */
+@keyframes shim{0%,100%{transform:translate3d(-28%,0,0)}50%{transform:translate3d(28%,0,0)}}
+.tile{backdrop-filter:none;-webkit-backdrop-filter:none;background:radial-gradient(90% 55% at 25% 0%,rgba(255,255,255,.26),transparent 62%),linear-gradient(150deg,rgba(255,255,255,.14),rgba(40,60,110,.5) 50%,rgba(130,185,255,.14))}
+.tile::before{inset:0 -60%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.17) 50%,transparent 62%);background-size:100% 100%;animation:shim 9s ease-in-out infinite;will-change:transform}
+.dock::before{inset:0 -60%;background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.22) 50%,transparent 62%);background-size:100% 100%;animation:shim 7s ease-in-out infinite;will-change:transform}
+.panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(24,33,58,.9)}
 </style>
 </head>
 <body>
