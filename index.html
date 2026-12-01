@@ -321,7 +321,7 @@ var WA="201037174268";
 // عدّل الأسعار هنا (بالجنيه). لو null بيظهر "السعر على واتساب".
 var PRICES={60:"000",325:"000",660:"000",1800:"000",3850:"000",8100:"000"};
 // سعر كل 10 آلاف شعبية بالجنيه. لو غيرته هنا غيّر الجملة المكتوبة في خانة الشعبية كمان.
-var POP_BUY=35,POP_SELL=25;
+var POP_BUY=35,POP_SELL=25,MIN_BUY=0,MIN_SELL=0;
 // خيارات حزمة الازدهار. لو عايز تظهر السعر اكتبه مكان null (مثال: price:"150").
 var BUNDLES=[{name:"ازدهار أول",price:null},{name:"ازدهار ثاني",price:null},{name:"ازدهار ثالث",price:null}];
 // عدّل التصنيف هنا: سطر لكل شخص (الاسم وعدد العمليات). الترتيب بيتعمل لوحده، ومتكتبش أرقام تليفونات.
@@ -368,6 +368,7 @@ function popPrice(q,rate){return Math.round(q*rate*10)/100}
 $("b2").onclick=function(){
   var q=digits($("q1").value),id=digits($("id2").value),p=digits($("ph2").value);
   if(!+q||id.length<5){$("e2").textContent="اكتب الكمية والـ ID.";return}
+  if(MIN_BUY&&+q<MIN_BUY){$("e2").textContent="أقل كمية للشراء "+MIN_BUY+" ألف.";return}
   if(!validPhone(p)){$("e2").textContent="لازم تضيف رقم واتساب صحيح عشان نتواصل معاك.";$("ph2").focus();return}
   $("e2").textContent="";savePhone(p);
   send("أهلًا، طلب شراء شعبية\nالكمية: "+q+" ألف\nالسعر: "+popPrice(+q,POP_BUY)+" جنيه\nID: "+id+"\nرقم الواتساب: "+p);
@@ -375,6 +376,7 @@ $("b2").onclick=function(){
 $("b3").onclick=function(){
   var q=digits($("q3").value),p=digits($("ph").value);
   if(!+q){$("e3").textContent="اكتب الكمية.";return}
+  if(MIN_SELL&&+q<MIN_SELL){$("e3").textContent="أقل كمية للبيع "+MIN_SELL+" ألف.";return}
   if(!validPhone(p)){$("e3").textContent="لازم تضيف رقم واتساب صحيح عشان نتواصل معاك.";$("ph").focus();return}
   $("e3").textContent="";savePhone(p);
   send("أهلًا، طلب بيع شعبية\nالكمية: "+q+" ألف\nالسعر: "+popPrice(+q,POP_SELL)+" جنيه\nرقم الواتساب: "+p);
@@ -553,9 +555,10 @@ function applyCfg(d){
   if(d.uc&&typeof d.uc==="object")PRICES=d.uc;
   if(+d.popBuy>0)POP_BUY=+d.popBuy;
   if(+d.popSell>0)POP_SELL=+d.popSell;
+  MIN_BUY=+d.minBuy>0?+d.minBuy:0;MIN_SELL=+d.minSell>0?+d.minSell:0;
   renderPk();
-  $("s1").textContent="سعر الشراء: كل 10 آلاف بـ "+POP_BUY+" جنيه";
-  $("s3").textContent="سعر البيع: كل 10 آلاف بـ "+POP_SELL+" جنيه";
+  $("s1").textContent="سعر الشراء: كل 10 آلاف بـ "+POP_BUY+" جنيه"+(MIN_BUY?" - أقل كمية "+MIN_BUY+" ألف":"");
+  $("s3").textContent="سعر البيع: كل 10 آلاف بـ "+POP_SELL+" جنيه"+(MIN_SELL?" - أقل كمية "+MIN_SELL+" ألف":"");
   (window.PAINTS||[]).forEach(function(f){f()});
 }
 if(ok){
@@ -598,17 +601,18 @@ function panelUI(){
     var l=document.createElement("label"),i=document.createElement("input");
     l.textContent=u+" UC (جنيه)";l.htmlFor=i.id="pr"+u;i.inputMode="decimal";i.value=PRICES[u];pf.appendChild(l);pf.appendChild(i);
   });
-  [["pb","سعر شراء كل 10 آلاف شعبية",POP_BUY],["ps","سعر بيع كل 10 آلاف شعبية",POP_SELL]].forEach(function(x){
+  [["pb","سعر شراء كل 10 آلاف شعبية (جنيه)",POP_BUY],["ps","سعر بيع كل 10 آلاف شعبية (جنيه)",POP_SELL],["mb","أقل كمية شراء شعبية بالألف (0 = بدون حد أدنى)",MIN_BUY],["ms","أقل كمية بيع شعبية بالألف (0 = بدون حد أدنى)",MIN_SELL]].forEach(function(x){
     var l=document.createElement("label"),i=document.createElement("input");
-    l.textContent=x[1]+" (جنيه)";l.htmlFor=i.id=x[0];i.inputMode="decimal";i.value=x[2];pf.appendChild(l);pf.appendChild(i);
+    l.textContent=x[1];l.htmlFor=i.id=x[0];i.inputMode="decimal";i.value=x[2];pf.appendChild(l);pf.appendChild(i);
   });
   $("psave").onclick=function(){
     var uc={},bad=false;
     Object.keys(PRICES).forEach(function(u){var v=num($("pr"+u).value);if(!(v>0))bad=true;uc[u]=String(v)});
-    var pb=num($("pb").value),ps=num($("ps").value);
+    var pb=num($("pb").value),ps=num($("ps").value),mb=num($("mb").value)||0,ms=num($("ms").value)||0;
+    if(mb<0||ms<0){$("pe").textContent="الحد الأدنى لازم يكون صفر أو أكتر.";return}
     if(bad||!(pb>0)||!(ps>0)){$("pe").textContent="اكتب كل الأسعار أرقام أكبر من صفر.";return}
     $("pe").textContent="";
-    db.doc("config/prices").set({uc:uc,popBuy:pb,popSell:ps}).then(function(){toast("تم حفظ الأسعار")}).catch(function(){$("pe").textContent="مقدرتش أحفظ. اتأكد من قواعد Firestore."});
+    db.doc("config/prices").set({uc:uc,popBuy:pb,popSell:ps,minBuy:mb,minSell:ms}).then(function(){toast("تم حفظ الأسعار")}).catch(function(){$("pe").textContent="مقدرتش أحفظ. اتأكد من قواعد Firestore."});
   };
 
   // تسجيل بيع
