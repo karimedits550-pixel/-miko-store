@@ -192,7 +192,7 @@ main section:nth-child(7){animation-delay:.48s}main section:nth-child(8){animati
     <div class="panel" id="buy">
       <label for="q1">الكمية بالألف</label>
       <input id="q1" inputmode="numeric" placeholder="مثال: 50 يعني 50 ألف">
-      <div class="calc"><small>سعر الشراء: كل 10 آلاف بـ 35 جنيه</small><output id="c1" for="q1"></output></div>
+      <div class="calc"><small id="s1">سعر الشراء: كل 10 آلاف بـ 35 جنيه</small><output id="c1" for="q1"></output></div>
       <label for="id2">ID اللاعب اللي هيستلم</label>
       <input id="id2" inputmode="numeric" placeholder="ID اللاعب">
       <label for="ph2">رقم الواتساب بتاعك (إجباري)</label>
@@ -204,7 +204,7 @@ main section:nth-child(7){animation-delay:.48s}main section:nth-child(8){animati
     <div class="panel" id="sell" hidden>
       <label for="q3">معاك كام ألف شعبية؟</label>
       <input id="q3" inputmode="numeric" placeholder="مثال: 100 يعني 100 ألف">
-      <div class="calc"><small>سعر البيع: كل 10 آلاف بـ 25 جنيه</small><output id="c3" for="q3"></output></div>
+      <div class="calc"><small id="s3">سعر البيع: كل 10 آلاف بـ 25 جنيه</small><output id="c3" for="q3"></output></div>
       <label for="ph">رقم الواتساب بتاعك (إجباري)</label>
       <input id="ph" enterkeyhint="send" inputmode="tel" placeholder="01XXXXXXXXX">
       <div class="err" id="e3" role="alert"></div>
@@ -342,12 +342,12 @@ function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");setTime
 function digits(v){return v.replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/\D/g,"")}
 
 var pk=$("pk");
-Object.keys(PRICES).forEach(function(u){
+function renderPk(){pk.innerHTML="";Object.keys(PRICES).forEach(function(u){
   var b=document.createElement("button");b.className="opt";b.setAttribute("aria-pressed","false");
   b.innerHTML="<b>"+u+" UC</b><small>"+(PRICES[u]?PRICES[u]+" جنيه":"السعر على واتساب")+"</small>";
   b.onclick=function(){chosen=u;[].forEach.call(pk.children,function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");$("e1").textContent=""};
-  pk.appendChild(b);
-});
+  if(chosen==u)b.setAttribute("aria-pressed","true");pk.appendChild(b);
+});}renderPk();
 
 $("b1").onclick=function(){
   var id=digits($("uid").value);
@@ -361,9 +361,9 @@ function validPhone(p){return p.charAt(0)==="0"&&p.slice(0,2)!=="00"?/^01[0125]\
 function savePhone(p){LS.set("mako_phone",p);$("accph").value=$("trph").value=$("ph").value=$("ph2").value=$("ph3").value=p}
 // q = الكمية بالألف
 function popPrice(q,rate){return Math.round(q*rate*10)/100}
-[["q1","c1",POP_BUY,"هتدفع"],["q3","c3",POP_SELL,"هتاخد"]].forEach(function(c){
-  function paint(){var q=+digits($(c[0]).value);$(c[1]).textContent=q?c[3]+" "+popPrice(q,c[2])+" جنيه مقابل "+q+" ألف":"اكتب الكمية عشان يظهر السعر"}
-  $(c[0]).addEventListener("input",paint);paint();
+[["q1","c1","b","هتدفع"],["q3","c3","s","هتاخد"]].forEach(function(c){
+  function paint(){var q=+digits($(c[0]).value);$(c[1]).textContent=q?c[3]+" "+popPrice(q,c[2]=="b"?POP_BUY:POP_SELL)+" جنيه مقابل "+q+" ألف":"اكتب الكمية عشان يظهر السعر"}
+  $(c[0]).addEventListener("input",paint);paint();(window.PAINTS=window.PAINTS||[]).push(paint);
 });
 $("b2").onclick=function(){
   var q=digits($("q1").value),id=digits($("id2").value),p=digits($("ph2").value);
@@ -536,6 +536,124 @@ $("vscroll").addEventListener("scroll",onMove,{passive:true});
 window.addEventListener("resize",onMove);
 window.addEventListener("load",onMove);
 reveal();
+</script>
+<!-- لوحة التحكم: Firebase (Auth + Firestore) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// الصق هنا بيانات مشروع Firebase بتاعك (Project settings > Your apps > Web)
+var FB={apiKey:"AIzaSyAbZtyhwdtnW2NaM_nN3wzf8sG2KyyBwrM",authDomain:"mako-5ad7e.firebaseapp.com",projectId:"mako-5ad7e",appId:"1:543524286724:web:0005180332cc2390bee051"};
+(function(){
+var ok=FB.apiKey.indexOf("YOUR_")!==0&&window.firebase,db,auth,unsubS=null;
+var num=function(v){return +String(v).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)})};
+var fmt=function(n){return (Math.round(n*100)/100).toLocaleString("en")};
+
+function applyCfg(d){
+  if(d.uc&&typeof d.uc==="object")PRICES=d.uc;
+  if(+d.popBuy>0)POP_BUY=+d.popBuy;
+  if(+d.popSell>0)POP_SELL=+d.popSell;
+  renderPk();
+  $("s1").textContent="سعر الشراء: كل 10 آلاف بـ "+POP_BUY+" جنيه";
+  $("s3").textContent="سعر البيع: كل 10 آلاف بـ "+POP_SELL+" جنيه";
+  (window.PAINTS||[]).forEach(function(f){f()});
+}
+if(ok){
+  firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth();
+  db.doc("config/prices").onSnapshot(function(s){if(s.exists)applyCfg(s.data())},function(){});
+  auth.onAuthStateChanged(function(){if(ad.classList.contains("open"))draw()});
+}
+
+var ad=document.createElement("div");ad.className="view";ad.setAttribute("role","dialog");
+ad.innerHTML='<div class="vbar"><button class="vback" id="adx">رجوع</button><div class="vtitle">لوحة التحكم</div></div><div class="vscroll" id="adb"></div>';
+document.body.appendChild(ad);
+function openAd(){ad.classList.add("open");document.body.classList.add("lock");draw()}
+function closeAd(){ad.classList.remove("open");document.body.classList.remove("lock");if(unsubS){unsubS();unsubS=null}}
+$("adx").onclick=closeAd;
+
+function draw(){
+  var b=$("adb");
+  if(!ok){b.innerHTML='<div class="panel" style="margin-top:0">لوحة التحكم لسه متفعلتش. حط بيانات Firebase في المتغير FB جوه الملف.</div>';return}
+  if(!auth.currentUser){loginUI();return}
+  panelUI();
+}
+function loginUI(){
+  var b=$("adb");
+  b.innerHTML='<div class="panel" style="margin-top:0"><label for="ae">الإيميل</label><input id="ae" type="email" dir="ltr" autocomplete="username"><label for="ap">الباسورد</label><input id="ap" type="password" dir="ltr" autocomplete="current-password"><div class="err" id="aerr" role="alert"></div><button class="cta" id="ago" style="width:100%">دخول</button></div>';
+  $("ago").onclick=function(){
+    auth.signInWithEmailAndPassword($("ae").value.trim(),$("ap").value).catch(function(){$("aerr").textContent="الإيميل أو الباسورد غلط."});
+  };
+}
+function panelUI(){
+  var b=$("adb");
+  b.innerHTML='<div class="panel" style="margin-top:0"><h3>الإحصائيات</h3><div id="st" class="grid" style="margin-top:12px"></div></div>'
+   +'<div class="panel"><h3>الأسعار</h3><div id="pf" style="margin-top:12px"></div><div class="err" id="pe" role="alert"></div><button class="cta" id="psave" style="width:100%">احفظ الأسعار</button></div>'
+   +'<div class="panel"><h3>تسجيل بيع</h3><label for="sn">ملاحظة (مثال: 660 UC)</label><input id="sn" maxlength="60"><label for="sa">المبلغ بالجنيه</label><input id="sa" inputmode="decimal"><div class="err" id="se" role="alert"></div><button class="cta" id="sadd" style="width:100%">سجّل البيع</button></div>'
+   +'<div class="panel"><h3>آخر المبيعات</h3><div id="sl" style="margin-top:12px"></div></div>'
+   +'<button class="cta" id="lo" style="width:100%;margin-top:20px;background:var(--steel)">تسجيل خروج</button>';
+
+  // الأسعار
+  var pf=$("pf");
+  Object.keys(PRICES).forEach(function(u){
+    var l=document.createElement("label"),i=document.createElement("input");
+    l.textContent=u+" UC (جنيه)";l.htmlFor=i.id="pr"+u;i.inputMode="decimal";i.value=PRICES[u];pf.appendChild(l);pf.appendChild(i);
+  });
+  [["pb","سعر شراء كل 10 آلاف شعبية",POP_BUY],["ps","سعر بيع كل 10 آلاف شعبية",POP_SELL]].forEach(function(x){
+    var l=document.createElement("label"),i=document.createElement("input");
+    l.textContent=x[1]+" (جنيه)";l.htmlFor=i.id=x[0];i.inputMode="decimal";i.value=x[2];pf.appendChild(l);pf.appendChild(i);
+  });
+  $("psave").onclick=function(){
+    var uc={},bad=false;
+    Object.keys(PRICES).forEach(function(u){var v=num($("pr"+u).value);if(!(v>0))bad=true;uc[u]=String(v)});
+    var pb=num($("pb").value),ps=num($("ps").value);
+    if(bad||!(pb>0)||!(ps>0)){$("pe").textContent="اكتب كل الأسعار أرقام أكبر من صفر.";return}
+    $("pe").textContent="";
+    db.doc("config/prices").set({uc:uc,popBuy:pb,popSell:ps}).then(function(){toast("تم حفظ الأسعار")}).catch(function(){$("pe").textContent="مقدرتش أحفظ. اتأكد من قواعد Firestore."});
+  };
+
+  // تسجيل بيع
+  $("sadd").onclick=function(){
+    var a=num($("sa").value),n=$("sn").value.trim();
+    if(!(a>0)){$("se").textContent="اكتب المبلغ.";return}
+    $("se").textContent="";
+    db.collection("sales").add({ts:Date.now(),note:n,amount:a}).then(function(){$("sn").value=$("sa").value="";toast("تم تسجيل البيع")}).catch(function(){$("se").textContent="مقدرتش أسجل. اتأكد من قواعد Firestore."});
+  };
+  $("lo").onclick=function(){auth.signOut()};
+
+  // الإحصائيات والقائمة
+  if(unsubS)unsubS();
+  unsubS=db.collection("sales").orderBy("ts","desc").onSnapshot(function(s){
+    var n=0,all=0,mn=0,mo=0,tn=0,td=0,now=new Date(),
+        d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),m0=new Date(now.getFullYear(),now.getMonth(),1).getTime(),
+        sl=$("sl");sl.innerHTML="";
+    s.forEach(function(x){
+      var v=x.data(),a=+v.amount||0;n++;all+=a;
+      if(v.ts>=m0){mn++;mo+=a}if(v.ts>=d0){tn++;td+=a}
+      if(n<=20){
+        var r=document.createElement("div");r.className="ord";r.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between";
+        var t=document.createElement("span");t.textContent=new Date(v.ts).toLocaleDateString("ar-EG")+" - "+(v.note||"بيع")+" - "+fmt(a)+" جنيه";
+        var d=document.createElement("button");d.className="x";d.textContent="حذف";
+        d.onclick=function(){if(confirm("تحذف العملية دي؟"))db.collection("sales").doc(x.id).delete()};
+        r.appendChild(t);r.appendChild(d);sl.appendChild(r);
+      }
+    });
+    if(!n)sl.innerHTML='<div class="ord">مفيش مبيعات متسجلة لسه.</div>';
+    var st=$("st");st.innerHTML="";
+    [["عدد كل المبيعات",n],["إجمالي الفلوس",fmt(all)+" جنيه"],["مبيعات الشهر",mn],["فلوس الشهر",fmt(mo)+" جنيه"],["مبيعات النهارده",tn],["فلوس النهارده",fmt(td)+" جنيه"]].forEach(function(c){
+      var e=document.createElement("div");e.className="stop";e.innerHTML="<small></small><b></b>";
+      e.firstChild.textContent=c[0];e.lastChild.textContent=c[1];st.appendChild(e);
+    });
+  },function(){$("st").textContent="مقدرتش أقرا المبيعات. اتأكد من قواعد Firestore."});
+}
+
+// الدخول: اضغط على اللوجو 5 مرات، أو افتح الرابط وفي آخره #admin
+var taps=0,tt;
+document.querySelector(".logo").addEventListener("click",function(){
+  taps++;clearTimeout(tt);tt=setTimeout(function(){taps=0},1500);
+  if(taps>=5){taps=0;openAd()}
+});
+if(location.hash==="#admin")openAd();
+})();
 </script>
 </body>
 </html>
