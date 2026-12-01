@@ -568,7 +568,7 @@ if(ok){
 }
 
 var ad=document.createElement("div");ad.className="view";ad.setAttribute("role","dialog");
-ad.innerHTML='<div class="vbar"><button class="vback" id="adx">رجوع</button><div class="vtitle">لوحة التحكم</div></div><div class="vscroll" id="adb"></div>';
+ad.innerHTML='<div class="vbar" style="flex-direction:row-reverse;justify-content:space-between"><button class="vback" id="adx">رجوع</button><div class="vtitle">لوحة التحكم</div></div><div class="vscroll" id="adb"></div>';
 document.body.appendChild(ad);
 function openAd(){ad.classList.add("open");document.body.classList.add("lock");draw()}
 function closeAd(){ad.classList.remove("open");document.body.classList.remove("lock");if(unsubS){unsubS();unsubS=null}}
